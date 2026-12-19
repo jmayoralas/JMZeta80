@@ -1522,7 +1522,7 @@ extension Cpu {
 		}
 		opcodes[0xFE] = {
 			// cp a,n
-			_ = Alu.cp(self.regs.main.a, self.bus.read(self.regs.pc), flags: &self.regs.main.f)
+			Alu.cp(self.regs.main.a, self.bus.read(self.regs.pc), flags: &self.regs.main.f)
 			self.regs.pc &+= 1
 		}
 		opcodes[0xFF] = {

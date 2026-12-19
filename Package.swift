@@ -32,7 +32,8 @@ let package = Package(
         .testTarget(
             name: "JMZeta80Tests",
             dependencies: ["JMZeta80"],
-            path: "JMZeta80Tests"
+            path: "JMZeta80Tests",
+            exclude: ["Info.plist"]
         ),
     ]
 )
