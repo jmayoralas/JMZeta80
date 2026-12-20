@@ -245,8 +245,12 @@ final public class Cpu: CentralProcessingUnit {
         regs.r |= bit7
     }
     
-    func call(_ address: UInt16) {
-        clock.add(cycles: 1)
+    func call(_ address: UInt16, contentionAddress: UInt16? = nil) {
+        if let contentionAddress = contentionAddress {
+            clock.add(address: contentionAddress, cycles: 1)
+        } else {
+            clock.add(cycles: 1)
+        }
         var sp = regs.sp &- 1
         bus.write(sp, value: regs.pc.high)
         sp = regs.sp &- 2
