@@ -310,7 +310,12 @@ final public class Cpu: CentralProcessingUnit {
             // do a RST 38
             opcodes[id_opcode_table][0xFF]()
         case 2:
-            let vector_address = buildAddress(regs.i, bus.getLastData() & 0xFE) // reset bit 0 of the byte in dataBus to make sure we get an even address
+            // During interrupt acknowledge the peripheral drives the low byte of
+            // the vector on the data bus. On a 48K Spectrum this is the high
+            // impedance value 0xFF (no peripheral drives it), and the Z80 uses
+            // all 8 bits without masking bit 0 (e.g. PHM Pegasus places its
+            // IM2 vector at 0xFEFF with I=0xFE).
+            let vector_address = buildAddress(regs.i, bus.read())
             let routine_address = buildAddress(bus.read(vector_address + 1), bus.read(vector_address))
             
             self.call(routine_address)

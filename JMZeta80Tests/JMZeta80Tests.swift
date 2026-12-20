@@ -1978,6 +1978,33 @@ class JMZeta80Tests: XCTestCase {
         XCTAssert(cycles == 8 + 13 + 4 + 14)
     }
     
+    func test_im2_interrupt_vector() {
+        cpu.reset()
+
+        // Reproduce a Spectrum IM2 setup like PHM Pegasus: I=0xFE and the
+        // vector pointer at the odd address 0xFEFF (low byte) / 0xFF00 (high).
+        cpu.regs.i = 0xFE
+        cpu.interrupt_status.int_mode = 2
+        bus.write(0xFEFF, data: [0x34, 0x12])
+        bus.write(0x0100, data: [0x00])
+        cpu.regs.pc = 0x0100
+
+        // Leave a non-0xFF value on the last data bus read; the IM2 vector must
+        // use the high-impedance interrupt acknowledge value (0xFF), not this.
+        _ = cpu.bus.read(0x0100)
+
+        cpu.interrupt_status.IFF1 = true
+        cpu.int_req = true
+        cpu.executeNextOpcode()
+
+        XCTAssertEqual(cpu.regs.pc, 0x1234)
+        XCTAssertFalse(cpu.interrupt_status.IFF1)
+        XCTAssertFalse(cpu.interrupt_status.IFF2)
+        XCTAssertEqual(cpu.regs.sp, 0xFFFD)
+        XCTAssertEqual(bus.read(0xFFFD), 0x00)
+        XCTAssertEqual(bus.read(0xFFFE), 0x01)
+    }
+
     func test_ld_i_a() {
         cpu.reset()
         
