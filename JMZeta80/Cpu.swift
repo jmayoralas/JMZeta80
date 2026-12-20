@@ -245,6 +245,13 @@ final public class Cpu: CentralProcessingUnit {
         regs.r |= bit7
     }
     
+    // `address` is the CALL destination loaded into PC. `contentionAddress`, when
+    // present, is the address placed on the bus during the internal 1T cycle of
+    // CALL (pc+2, the high operand byte, per the WOS breakdown
+    // `pc:4,pc+1:3,pc+2:3,[pc+2:1,sp-1:3,sp-2:3]`). It is only used to check
+    // memory contention for that cycle, not to read/write memory or jump.
+    // RST, NMI and interrupts pass nil because their internal cycle has no
+    // separate contention point (RST follows `pc:5`).
     func call(_ address: UInt16, contentionAddress: UInt16? = nil) {
         if let contentionAddress = contentionAddress {
             clock.add(address: contentionAddress, cycles: 1)
