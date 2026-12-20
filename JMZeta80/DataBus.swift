@@ -10,7 +10,7 @@ import Foundation
 
 // Especialized bus class that takes into account Z80 delays when bus line are accessed
 // reads takes 3 tstates
-// writes takes 4 tstates
+// writes takes 3 tstates
 final class DataBus {
     let _bus: AccessibleBus
     let _clock: SystemClock
