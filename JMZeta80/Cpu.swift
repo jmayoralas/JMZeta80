@@ -316,7 +316,7 @@ final public class Cpu: CentralProcessingUnit {
             // all 8 bits without masking bit 0 (e.g. PHM Pegasus places its
             // IM2 vector at 0xFEFF with I=0xFE).
             let vector_address = buildAddress(regs.i, bus.read())
-            let routine_address = buildAddress(bus.read(vector_address + 1), bus.read(vector_address))
+            let routine_address = buildAddress(bus.read(vector_address &+ 1), bus.read(vector_address))
             
             self.call(routine_address)
         default:
