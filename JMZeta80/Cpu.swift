@@ -46,6 +46,8 @@ public struct InternalRegisters {
     public var pc: UInt16
     public var sp: UInt16
     public var ir: UInt8
+    public var i: UInt8
+    public var r: UInt8
 }
 
 // defines Z80 register structure
@@ -126,9 +128,16 @@ final public class Cpu: CentralProcessingUnit {
     
     public func reset() {
         regs.pc = 0
+        regs.main.bc = 0
+        regs.alternate.bc = 0
+        regs.main.de = 0
+        regs.alternate.de = 0
+        regs.main.hl = 0
+        regs.alternate.hl = 0
         regs.sp = 0xFFFF
-        regs.ix = 0xFFFF
-        regs.iy = 0xFFFF
+        regs.ix = 0
+        regs.iy = 0
+        regs.r = 0
         
         regs.main = RegisterBank()
         regs.alternate = RegisterBank()
@@ -165,7 +174,9 @@ final public class Cpu: CentralProcessingUnit {
             iy: regs.iy,
             pc: regs.pc,
             sp: regs.sp,
-            ir: regs.ir
+            ir: regs.ir,
+            i: regs.i,
+            r: regs.r
         )
     }
     
@@ -211,14 +222,14 @@ final public class Cpu: CentralProcessingUnit {
             regs.pc = regs.pc &+ 1
         }
         
-        _updateMemoryRefreshRegister(opcode)
+        updateMemoryRefreshRegister(opcode)
         
         clock.add(cycles: 1)
         
         return opcode
     }
     
-    private func _updateMemoryRefreshRegister(_ opcode: Opcode) {
+    func updateMemoryRefreshRegister(_ opcode: Opcode) {
         guard opcode != 0xCB || id_opcode_table == table_NONE else {
             return
         }
@@ -234,8 +245,19 @@ final public class Cpu: CentralProcessingUnit {
         regs.r |= bit7
     }
     
-    func call(_ address: UInt16) {
-        clock.add(cycles: 1)
+    // `address` is the CALL destination loaded into PC. `contentionAddress`, when
+    // present, is the address placed on the bus during the internal 1T cycle of
+    // CALL (pc+2, the high operand byte, per the WOS breakdown
+    // `pc:4,pc+1:3,pc+2:3,[pc+2:1,sp-1:3,sp-2:3]`). It is only used to check
+    // memory contention for that cycle, not to read/write memory or jump.
+    // RST, NMI and interrupts pass nil because their internal cycle has no
+    // separate contention point (RST follows `pc:5`).
+    func call(_ address: UInt16, contentionAddress: UInt16? = nil) {
+        if let contentionAddress = contentionAddress {
+            clock.add(address: contentionAddress, cycles: 1)
+        } else {
+            clock.add(cycles: 1)
+        }
         var sp = regs.sp &- 1
         bus.write(sp, value: regs.pc.high)
         sp = regs.sp &- 2
@@ -288,7 +310,12 @@ final public class Cpu: CentralProcessingUnit {
             // do a RST 38
             opcodes[id_opcode_table][0xFF]()
         case 2:
-            let vector_address = buildAddress(regs.i, bus.getLastData() & 0xFE) // reset bit 0 of the byte in dataBus to make sure we get an even address
+            // During interrupt acknowledge the peripheral drives the low byte of
+            // the vector on the data bus. On a 48K Spectrum this is the high
+            // impedance value 0xFF (no peripheral drives it), and the Z80 uses
+            // all 8 bits without masking bit 0 (e.g. PHM Pegasus places its
+            // IM2 vector at 0xFEFF with I=0xFE).
+            let vector_address = buildAddress(regs.i, bus.read())
             let routine_address = buildAddress(bus.read(vector_address + 1), bus.read(vector_address))
             
             self.call(routine_address)
@@ -298,6 +325,8 @@ final public class Cpu: CentralProcessingUnit {
         
         interrupt_status.IFF1 = false
         interrupt_status.IFF2 = false
+        
+        updateMemoryRefreshRegister(0x00)
         
         return true
     }

@@ -415,8 +415,8 @@ extension Cpu {
 			self.regs.sp &+= 2
 		}
 		opcodes[0x4E] = {
-			// im 1
-			self.interrupt_status.int_mode = 1
+			// im 0 (undocumented IM 0 equivalent)
+			self.interrupt_status.int_mode = 0
 		}
 		opcodes[0x4F] = {
 			// ld r,a
@@ -630,8 +630,8 @@ extension Cpu {
 			self.interrupt_status.IFF1 = self.interrupt_status.IFF2
 		}
 		opcodes[0x6E] = {
-			// im 1
-			self.interrupt_status.int_mode = 1
+			// im 0 (undocumented IM 0 equivalent)
+			self.interrupt_status.int_mode = 0
 		}
 		opcodes[0x6F] = {
 			// rld

@@ -1136,10 +1136,11 @@ extension Cpu {
 		}
 		opcodes[0xC4] = {
 			// call FLAG_Z == 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_Z == 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xC5] = {
@@ -1189,17 +1190,19 @@ extension Cpu {
 		}
 		opcodes[0xCC] = {
 			// call FLAG_Z != 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_Z != 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xCD] = {
 			// call nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
-			self.call(address)
+			self.call(address, contentionAddress: operandAddress)
 		}
 		opcodes[0xCE] = {
 			// adc a,n
@@ -1240,10 +1243,11 @@ extension Cpu {
 		}
 		opcodes[0xD4] = {
 			// call FLAG_C == 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_C == 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xD5] = {
@@ -1299,10 +1303,11 @@ extension Cpu {
 		}
 		opcodes[0xDC] = {
 			// call FLAG_C != 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_C != 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xDD] = {
@@ -1353,10 +1358,11 @@ extension Cpu {
 		}
 		opcodes[0xE4] = {
 			// call FLAG_PV == 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_PV == 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xE5] = {
@@ -1405,10 +1411,11 @@ extension Cpu {
 		}
 		opcodes[0xEC] = {
 			// call FLAG_PV != 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_PV != 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xED] = {
@@ -1456,10 +1463,11 @@ extension Cpu {
 		}
 		opcodes[0xF4] = {
 			// call FLAG_S == 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_S == 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xF5] = {
@@ -1509,10 +1517,11 @@ extension Cpu {
 		}
 		opcodes[0xFC] = {
 			// call FLAG_S != 0,nn
-			let address = self.buildAddress(self.bus.read(self.regs.pc &+ 1), self.bus.read(self.regs.pc))
+			let operandAddress = self.regs.pc &+ 1
+			let address = self.buildAddress(self.bus.read(operandAddress), self.bus.read(self.regs.pc))
 			self.regs.pc &+= 2
 			if self.regs.main.f & FLAG_S != 0 {
-				self.call(address)
+				self.call(address, contentionAddress: operandAddress)
 			}
 		}
 		opcodes[0xFD] = {
@@ -1522,7 +1531,7 @@ extension Cpu {
 		}
 		opcodes[0xFE] = {
 			// cp a,n
-			_ = Alu.cp(self.regs.main.a, self.bus.read(self.regs.pc), flags: &self.regs.main.f)
+			Alu.cp(self.regs.main.a, self.bus.read(self.regs.pc), flags: &self.regs.main.f)
 			self.regs.pc &+= 1
 		}
 		opcodes[0xFF] = {
