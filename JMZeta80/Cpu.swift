@@ -89,25 +89,25 @@ struct InterruptStatus {
 final public class Cpu: CentralProcessingUnit {
     typealias OpcodeTable = [() -> Void]
 
-    public var operationDelegate: CpuNotifyInternalOperation?
+    @exclusivity(unchecked) public var operationDelegate: CpuNotifyInternalOperation?
     
     let bus: DataBus
     let clock: SystemClock
     
-    var regs = CpuRegs()
-    var opcodes: [OpcodeTable]!
+    @exclusivity(unchecked) var regs = CpuRegs()
+    @exclusivity(unchecked) var opcodes: [OpcodeTable]!
     
-    var halted = false
+    @exclusivity(unchecked) var halted = false
     
-    var interrupt_status = InterruptStatus()
-    public var int_req = false
-    public var nmi_req = false
+    @exclusivity(unchecked) var interrupt_status = InterruptStatus()
+    @exclusivity(unchecked) public var int_req = false
+    @exclusivity(unchecked) public var nmi_req = false
     
-    var id_opcode_table = table_NONE
+    @exclusivity(unchecked) var id_opcode_table = table_NONE
     
-    var swap_hl = SwapHL.ix
+    @exclusivity(unchecked) var swap_hl = SwapHL.ix
     
-    var xxcb_offset: UInt8 = 0
+    @exclusivity(unchecked) var xxcb_offset: UInt8 = 0
     
     public init(bus: AccessibleBus, clock: SystemClock) {
         self.bus = DataBus(bus: bus, clock: clock)
@@ -344,13 +344,11 @@ final public class Cpu: CentralProcessingUnit {
 extension Cpu {
     // Tape loader hook hack
     func notifyTapeLoad() {
-        guard let delegate = operationDelegate else {
+        guard regs.pc == 0x056B else {
             return
         }
-        
-        if regs.pc == 0x056B {
-            delegate.tapeLoadStarted()
-        }
+
+        operationDelegate?.tapeLoadStarted()
     }
     
     public func tapeLoaderHook(buffer: [UInt8]?) {
