@@ -2005,6 +2005,26 @@ class JMZeta80Tests: XCTestCase {
         XCTAssertEqual(bus.read(0xFFFE), 0x01)
     }
 
+    func test_im2_interrupt_vector_wraps_at_ffff() {
+        cpu.reset()
+
+        // With I=0xFF and the floating data bus value 0xFF, the IM2 vector
+        // address reaches 0xFFFF and the high byte must be read at 0x0000.
+        cpu.regs.i = 0xFF
+        cpu.interrupt_status.int_mode = 2
+        bus.write(0xFFFF, value: 0x78)
+        bus.write(0x0000, value: 0x56)
+        cpu.regs.pc = 0x1000
+
+        cpu.interrupt_status.IFF1 = true
+        cpu.int_req = true
+        cpu.executeNextOpcode()
+
+        XCTAssertEqual(cpu.regs.pc, 0x5678)
+        XCTAssertFalse(cpu.interrupt_status.IFF1)
+        XCTAssertFalse(cpu.interrupt_status.IFF2)
+    }
+
     func test_ld_i_a() {
         cpu.reset()
         

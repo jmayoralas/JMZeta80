@@ -14,7 +14,7 @@ import Foundation
 final class DataBus {
     let _bus: AccessibleBus
     let _clock: SystemClock
-    var _last_data: UInt8 = 0xFF
+    @exclusivity(unchecked) var _last_data: UInt8 = 0xFF
     
     init(bus: AccessibleBus, clock: SystemClock) {
         _bus = bus
