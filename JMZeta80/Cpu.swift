@@ -50,6 +50,44 @@ public struct InternalRegisters {
     public var r: UInt8
 }
 
+// Complete debug snapshot of the CPU state, used by the debugger. It covers
+// both register banks, the index/pointer registers, the interrupt-related
+// state and the halted flag. It intentionally excludes the external interrupt
+// inputs (int_req, nmi_req) and the clock, which are not part of the CPU
+// internal state.
+public struct CpuDebugState: Equatable {
+    // Main register bank
+    public var af: UInt16
+    public var bc: UInt16
+    public var de: UInt16
+    public var hl: UInt16
+    
+    // Alternate register bank
+    public var afAlt: UInt16
+    public var bcAlt: UInt16
+    public var deAlt: UInt16
+    public var hlAlt: UInt16
+    
+    // Index and pointer registers
+    public var ix: UInt16
+    public var iy: UInt16
+    public var pc: UInt16
+    public var sp: UInt16
+    
+    // Interrupt registers
+    public var i: UInt8
+    public var r: UInt8
+    
+    // Interrupt flip-flops and active interrupt mode
+    public var iff1: Bool
+    public var iff2: Bool
+    public var interruptMode: Int
+    
+    // CPU state
+    public var halted: Bool
+    public var pendingExecution: Bool
+}
+
 // defines Z80 register structure
 struct CpuRegs {
     var main = RegisterBank()
@@ -178,6 +216,63 @@ final public class Cpu: CentralProcessingUnit {
             i: regs.i,
             r: regs.r
         )
+    }
+    
+    // MARK: Debug API
+    
+    // Full state snapshot for the debugger. Reading or writing the debug
+    // state is only safe while execution is paused (never while the
+    // emulation thread is executing opcodes).
+    public func getDebugState() -> CpuDebugState {
+        return CpuDebugState(
+            af: regs.main.af,
+            bc: regs.main.bc,
+            de: regs.main.de,
+            hl: regs.main.hl,
+            afAlt: regs.alternate.af,
+            bcAlt: regs.alternate.bc,
+            deAlt: regs.alternate.de,
+            hlAlt: regs.alternate.hl,
+            ix: regs.ix,
+            iy: regs.iy,
+            pc: regs.pc,
+            sp: regs.sp,
+            i: regs.i,
+            r: regs.r,
+            iff1: interrupt_status.IFF1,
+            iff2: interrupt_status.IFF2,
+            interruptMode: interrupt_status.int_mode,
+            halted: halted,
+            pendingExecution: interrupt_status.pending_execution
+        )
+    }
+    
+    // Restores a state captured with getDebugState(). It does not touch
+    // int_req/nmi_req (external inputs) nor the clock. Reading or writing
+    // the debug state is only safe while execution is paused.
+    public func setDebugState(_ state: CpuDebugState) {
+        regs.main.af = state.af
+        regs.main.bc = state.bc
+        regs.main.de = state.de
+        regs.main.hl = state.hl
+        regs.alternate.af = state.afAlt
+        regs.alternate.bc = state.bcAlt
+        regs.alternate.de = state.deAlt
+        regs.alternate.hl = state.hlAlt
+        regs.ix = state.ix
+        regs.iy = state.iy
+        regs.pc = state.pc
+        regs.sp = state.sp
+        regs.i = state.i
+        regs.r = state.r
+        interrupt_status.IFF1 = state.iff1
+        interrupt_status.IFF2 = state.iff2
+        interrupt_status.int_mode = state.interruptMode
+        halted = state.halted
+        interrupt_status.pending_execution = state.pendingExecution
+        
+        // keep the undocumented q flag consistent with the restored flags
+        regs.q = 0
     }
     
     // fetch and execute opcode at PC
