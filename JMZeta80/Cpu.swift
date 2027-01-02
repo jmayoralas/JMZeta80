@@ -22,6 +22,13 @@ enum SwapHL {
 
 public protocol CpuNotifyInternalOperation {
     func tapeLoadStarted()
+    func opcodeFetchWillExecute(_ address: UInt16)
+    func opcodeFetchDidExecute(_ address: UInt16)
+}
+
+public extension CpuNotifyInternalOperation {
+    func opcodeFetchWillExecute(_ address: UInt16) {}
+    func opcodeFetchDidExecute(_ address: UInt16) {}
 }
 
 public protocol CentralProcessingUnit {
@@ -304,8 +311,11 @@ final public class Cpu: CentralProcessingUnit {
     }
     
     func fetchAndExec() {
+        let address = regs.pc
+        operationDelegate?.opcodeFetchWillExecute(address)
         regs.ir = _fetchOpcode()
         opcodes[id_opcode_table][Int(regs.ir)]()
+        operationDelegate?.opcodeFetchDidExecute(address)
     }
     
     private func _fetchOpcode() -> UInt8 {
